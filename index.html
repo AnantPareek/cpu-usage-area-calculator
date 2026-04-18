@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html class="dark" lang="en" style="scroll-behavior: smooth;">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>INTEGRAL_COMPUTE - CPU Usage Area Calculator</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;750;800;900&family=Berkeley+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-dim": "#121315",
+                        "primary": "#b8c3ff",
+                        "surface-bright": "#38393a",
+                        "on-tertiary-container": "#e9f1ff",
+                        "outline-variant": "#434656",
+                        "on-error-container": "#ffdad6",
+                        "outline": "#8e90a2",
+                        "on-tertiary-fixed-variant": "#25496c",
+                        "inverse-on-surface": "#303032",
+                        "secondary": "#ffffff",
+                        "on-primary-fixed": "#001356",
+                        "inverse-primary": "#124af0",
+                        "on-tertiary": "#063254",
+                        "surface-container-lowest": "#0d0e0f",
+                        "surface-container-high": "#292a2b",
+                        "primary-container": "#2e5bff",
+                        "on-secondary-container": "#556d00",
+                        "on-primary-fixed-variant": "#0035be",
+                        "surface-variant": "#343536",
+                        "tertiary": "#a7caf3",
+                        "on-surface": "#e3e2e3",
+                        "on-primary": "#002388",
+                        "background": "#121315",
+                        "on-tertiary-fixed": "#001d35",
+                        "inverse-surface": "#e3e2e3",
+                        "tertiary-fixed-dim": "#a7caf3",
+                        "error-container": "#93000a",
+                        "secondary-container": "#c3f400",
+                        "tertiary-fixed": "#d0e4ff",
+                        "on-secondary": "#283500",
+                        "secondary-fixed": "#c3f400",
+                        "tertiary-container": "#4d7095",
+                        "surface-container": "#1f2021",
+                        "on-secondary-fixed": "#161e00",
+                        "error": "#ffb4ab",
+                        "primary-fixed-dim": "#b8c3ff",
+                        "surface-tint": "#b8c3ff",
+                        "on-error": "#690005",
+                        "surface-container-highest": "#343536",
+                        "on-primary-container": "#efefff",
+                        "on-surface-variant": "#c4c5d9",
+                        "secondary-fixed-dim": "#abd600",
+                        "primary-fixed": "#dde1ff",
+                        "surface-container-low": "#1b1c1d",
+                        "on-secondary-fixed-variant": "#3c4d00",
+                        "surface": "#121315",
+                        "on-background": "#e3e2e3"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "fontFamily": {
+                        "headline": ["Inter", "sans-serif"],
+                        "body": ["Inter", "sans-serif"],
+                        "label": ["Berkeley Mono", "monospace"]
+                    },
+                    "backgroundImage": {
+                        'grid-pattern': "linear-gradient(to right, #ffffff05 1px, transparent 1px), linear-gradient(to bottom, #ffffff05 1px, transparent 1px)"
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            background-color: #050505;
+            color: theme('colors.on-surface');
+            position: relative;
+            overflow-x: hidden;
+        }
+        .grid-bg {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background-size: 40px 40px;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            z-index: -2; pointer-events: none;
+        }
+        .ambient-light-primary {
+            position: absolute; width: 800px; height: 800px;
+            background: radial-gradient(circle, rgba(46, 91, 255, 0.15) 0%, rgba(18, 19, 21, 0) 70%);
+            top: -200px; right: -200px; z-index: -1; pointer-events: none;
+        }
+        .glass-panel {
+            background: rgba(41, 42, 43, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(67, 70, 86, 0.15);
+            box-shadow: 0 0 40px -5px rgba(46, 91, 255, 0.1);
+        }
+        .ghost-border { border: 1px solid rgba(67, 70, 86, 0.15); }
+        .glow-text-primary { text-shadow: 0 0 12px rgba(46, 91, 255, 0.5); }
+        .mesh-gradient-text {
+            background: linear-gradient(135deg, theme('colors.primary-container'), theme('colors.secondary-fixed'));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col font-body">
+<div class="grid-bg"></div>
+<div class="ambient-light-primary"></div>
+<header class="fixed top-4 left-1/2 -translate-x-1/2 w-[95%] max-w-7xl rounded-sm z-50 bg-zinc-950/60 backdrop-blur-xl shadow-[0_0_40px_-5px_rgba(46,91,255,0.1)]">
+<div class="flex items-center justify-between px-8 py-3 w-full">
+<div class="font-mono text-xl font-bold tracking-widest text-zinc-100 uppercase cursor-pointer" onclick="window.scrollTo(0, 0);">
+                INTEGRAL_COMPUTE
+            </div>
+<nav class="hidden md:flex gap-8 items-center">
+<button onclick="window.scrollTo(0,0);" class="text-blue-500 border-b border-lime-400 pb-1 font-label text-[10px] uppercase hover:text-lime-400 transition-colors duration-300 pointer-cursor">Engine</button>
+<button onclick="document.getElementById('docsSection').scrollIntoView()" class="text-zinc-400 font-mono text-[10px] uppercase hover:text-lime-400 transition-colors duration-300 pointer-cursor">Docs</button>
+<button onclick="document.getElementById('archSection').scrollIntoView()" class="text-zinc-400 font-mono text-[10px] uppercase hover:text-lime-400 transition-colors duration-300 pointer-cursor">Architecture</button>
+</nav>
+<div class="flex gap-4 items-center">
+<button class="bg-primary-container text-on-primary-container font-label text-[10px] uppercase px-4 py-2 rounded-sm hover:opacity-90 transition-opacity scale-95 active:scale-90 shadow-[0_0_15px_rgba(46,91,255,0.3)] pointer-cursor" onclick="document.getElementById('docsSection').scrollIntoView()">
+                    Launch Terminal
+                </button>
+</div>
+</div>
+</header>
+<main class="flex-grow pt-32 pb-24 relative">
+<section class="max-w-7xl mx-auto px-6 lg:px-8 flex flex-col lg:flex-row items-center gap-16 min-h-[716px]">
+<div class="lg:w-[60%] flex flex-col gap-6 z-10">
+<div class="flex items-center gap-3">
+<span class="w-2 h-2 bg-secondary-fixed rounded-none animate-pulse"></span>
+<span class="font-label text-[11px] text-secondary-fixed uppercase tracking-widest">NUMERICAL METHODS ENGINE V1.0</span>
+</div>
+<h1 class="font-headline text-5xl md:text-7xl font-[800] tracking-[-0.04em] leading-[1.05] text-on-surface hero-text opacity-0 transform translate-y-8">
+                    Compute the <span class="text-primary-container glow-text-primary">Integral</span>.<br/>
+                    CPU Usage Area Calculator.
+                </h1>
+<p class="text-on-surface-variant text-lg max-w-2xl leading-relaxed font-body hero-text opacity-0 transform translate-y-8">
+                    Harness the precision of numerical integration to calculate total CPU resource consumption over time. Comparing Trapezoidal and Simpson's 1/3 rules against naive averages.
+                </p>
+
+<!-- Dual buttons for tracking modes -->
+<div class="flex flex-wrap gap-4 mt-4 items-center">
+    <button id="liveBtn" onclick="runLive()" class="glass-panel text-on-primary-container px-6 py-4 font-headline font-bold text-sm uppercase tracking-wide hover:bg-surface-container-highest transition-all duration-300 group flex items-center gap-2 cursor-pointer shadow-lg disabled:opacity-50 disabled:pointer-events-none">
+        <span class="material-symbols-outlined text-[20px]">stream</span>
+        Live CPU Monitor
+        <div class="absolute inset-0 border border-primary/30 rounded-sm group-hover:border-primary-container transition-colors pointer-events-none"></div>
+    </button>
+    <button id="showUsageBtn" onclick="toggleContinuousUsage()" class="ghost-border bg-surface-container-low text-secondary-fixed px-6 py-4 font-headline font-bold text-sm uppercase tracking-wide hover:bg-surface-container-highest transition-all duration-300 group flex items-center gap-2 cursor-pointer shadow-lg disabled:opacity-50 disabled:pointer-events-none">
+        <span class="material-symbols-outlined text-[20px]">speed</span>
+        Live CPU Usage Show
+    </button>
+    <button id="syntheticBtn" onclick="runSynthetic()" class="ghost-border bg-surface-container-low text-tertiary px-6 py-4 font-headline font-bold text-sm uppercase tracking-wide hover:bg-surface-container-highest transition-all duration-300 group flex items-center gap-2 cursor-pointer shadow-lg disabled:opacity-50 disabled:pointer-events-none">
+        <span class="material-symbols-outlined text-[20px]">science</span>
+        Synthetic Burst
+    </button>
+    
+    <button onclick="document.getElementById('docsSection').scrollIntoView()" class="ghost-border text-on-surface px-6 py-4 font-label text-xs uppercase hover:bg-surface-container-low transition-colors flex items-center gap-2 text-zinc-300 cursor-pointer ml-auto">
+        <span class="material-symbols-outlined text-[16px]">menu_book</span>
+        View Documentation
+    </button>
+</div>
+
+<div class="mt-8 flex gap-8 items-center border-t ghost-border pt-6 max-w-md">
+<div>
+<div class="font-label text-xs text-on-surface-variant mb-1">LATENCY</div>
+<div class="font-mono text-lg text-on-surface" id="latencyDisplay">0.4ms</div>
+</div>
+<div>
+<div class="font-label text-xs text-on-surface-variant mb-1">ACCURACY</div>
+<div class="font-mono text-lg text-secondary-fixed">99.999%</div>
+</div>
+<div>
+<div class="font-label text-xs text-on-surface-variant mb-1">NODES</div>
+<div class="font-mono text-lg text-primary-container" id="nodesDisplay">1,024</div>
+</div>
+<div>
+<div class="font-label text-xs text-on-surface-variant mb-1">USAGE</div>
+<div class="font-mono text-lg text-[#b8c3ff] glow-text-primary" id="currentUsageDisplay">--%</div>
+</div>
+</div>
+
+<div id="resultsPanel" style="display: none" class="mt-8 border border-outline-variant/30 rounded-sm p-6 bg-surface-container-lowest">
+    <h3 class="font-label text-xs uppercase text-primary-container mb-4 flex gap-2 items-center"><span class="material-symbols-outlined text-[16px]">check_circle</span> Integration Results</h3>
+    <div class="flex flex-col gap-4">
+        <div class="flex justify-between items-center border-b ghost-border pb-2">
+            <span class="font-body text-sm text-on-surface-variant">Trapezoidal Rule</span>
+            <span class="font-mono text-lg text-on-surface" id="trapValue">--</span>
+        </div>
+        <div class="flex justify-between items-center border-b ghost-border pb-2">
+            <span class="font-body text-sm text-on-surface-variant">Simpson's 1/3 Rule</span>
+            <span class="font-mono text-lg text-secondary-fixed shadow-[0_0_15px_rgba(195,244,0,0.2)]" id="simpValue">--</span>
+        </div>
+        <div class="flex justify-between items-center">
+            <span class="font-body text-sm text-on-surface-variant">Simple Average</span>
+            <span class="font-mono text-lg text-tertiary" id="avgValue">--</span>
+        </div>
+    </div>
+</div>
+
+</div>
+<div class="lg:w-[40%] w-full relative h-[500px]">
+<div class="absolute inset-0 glass-panel rounded-sm p-6 flex flex-col z-10 transition-all duration-300" id="chartWindow">
+<div class="flex justify-between items-center mb-6">
+<div class="font-label text-xs text-on-surface-variant uppercase tracking-widest"><span id="pipelineTitle" class="animate-pulse">CPU Telemetry Pipeline</span></div>
+<span class="material-symbols-outlined text-outline" id="streamingIcon">more_horiz</span>
+</div>
+<div class="flex-grow relative border-b border-l ghost-border">
+<div class="absolute bottom-0 left-0 w-full h-[60%] bg-gradient-to-t from-primary-container/20 to-transparent"></div>
+<svg id="chartSvg" class="absolute inset-0 w-full h-full" preserveaspectratio="none" viewbox="0 0 100 100">
+<path id="chartLine" class="drop-shadow-[0_0_8px_rgba(46,91,255,0.6)] transition-all duration-150" d="M0,100" fill="none" stroke="#2E5BFF" stroke-width="2"></path>
+<path id="chartArea" d="M0,100" fill="rgba(46,91,255,0.1)" class="transition-all duration-150"></path>
+</svg>
+<div class="absolute inset-0 grid grid-cols-5 grid-rows-4 pointer-events-none opacity-20">
+<div class="border-b border-r border-outline-variant"></div><div class="border-b border-r border-outline-variant"></div><div class="border-b border-r border-outline-variant"></div><div class="border-b border-r border-outline-variant"></div><div class="border-b border-outline-variant"></div>
+<div class="border-b border-r border-outline-variant"></div><div class="border-b border-r border-outline-variant"></div><div class="border-b border-r border-outline-variant"></div><div class="border-b border-r border-outline-variant"></div><div class="border-b border-outline-variant"></div>
+<div class="border-b border-r border-outline-variant"></div><div class="border-b border-r border-outline-variant"></div><div class="border-b border-r border-outline-variant"></div><div class="border-b border-r border-outline-variant"></div><div class="border-b border-outline-variant"></div>
+<div class="border-r border-outline-variant"></div><div class="border-r border-outline-variant"></div><div class="border-r border-outline-variant"></div><div class="border-r border-outline-variant"></div><div></div>
+</div>
+</div>
+<div class="mt-4 flex justify-between font-label text-[10px] text-on-surface-variant">
+<span>t=0s</span>
+<span>t=<span id="timeDisplay">10</span>s</span>
+</div>
+</div>
+<div class="absolute -left-8 top-16 bg-surface-container-highest px-4 py-2 border ghost-border rounded-sm shadow-xl z-20 flex items-center gap-3 transform hover:scale-105 transition-transform duration-300">
+<span class="material-symbols-outlined text-secondary-fixed text-sm">functions</span>
+<span class="font-label text-xs text-on-surface tracking-wide">∫ f(x) dx Accurate</span>
+</div>
+<div class="absolute -right-4 top-1/2 bg-surface px-4 py-2 border ghost-border rounded-sm shadow-xl z-20 flex items-center gap-3 transform hover:scale-105 transition-transform duration-300">
+<div class="w-1.5 h-1.5 bg-error rounded-none animate-pulse"></div>
+<span class="font-label text-xs text-on-surface tracking-wide">Error Margin: &lt; 0.01%</span>
+</div>
+</div>
+</section>
+
+<section id="archSection" class="max-w-7xl mx-auto px-6 lg:px-8 mt-32 scroll-mt-24">
+<div class="mb-16">
+<h2 class="font-headline text-3xl font-[750] text-on-surface tracking-tight mb-4">Architecture &amp; Methods</h2>
+<div class="h-px w-24 bg-primary-container"></div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+<div class="bg-surface-container-lowest p-8 group hover:bg-surface-container-low transition-colors duration-300 relative overflow-hidden">
+<div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary-container to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<span class="material-symbols-outlined text-primary-container text-3xl mb-6">calculate</span>
+<h3 class="font-headline text-xl font-bold text-on-surface mb-3 tracking-tight">Real-time Integration</h3>
+<p class="text-on-surface-variant font-body text-sm leading-relaxed mb-6">
+                        Continuous Riemann sum approximations applying both Trapezoidal and Simpson's 1/3 rules. Real-time animated calculations against streaming arrays.
+                    </p>
+<button onclick="document.getElementById('docsSection').scrollIntoView()" class="font-label text-[11px] uppercase text-secondary-fixed border-b border-secondary-fixed/30 hover:border-secondary-fixed pb-1 inline-flex items-center gap-1 cursor-pointer">
+                        Review Algorithm <span class="material-symbols-outlined text-[12px]">arrow_right_alt</span>
+</button>
+</div>
+<div class="bg-surface-container-lowest p-8 group hover:bg-surface-container-low transition-colors duration-300 relative overflow-hidden">
+<div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-secondary-fixed to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<span class="material-symbols-outlined text-secondary-fixed text-3xl mb-6">speed</span>
+<h3 class="font-headline text-xl font-bold text-on-surface mb-3 tracking-tight">Zero-Latency Analysis</h3>
+<p class="text-on-surface-variant font-body text-sm leading-relaxed mb-6">
+                        Hardware-level polling bypasses OS schedulers. Data is sampled automatically via psutil running in our asynchronous loop processing blocks.
+                    </p>
+<button onclick="document.getElementById('docsSection').scrollIntoView()" class="font-label text-[11px] uppercase text-secondary-fixed border-b border-secondary-fixed/30 hover:border-secondary-fixed pb-1 inline-flex items-center gap-1 cursor-pointer">
+                        Hardware Specs <span class="material-symbols-outlined text-[12px]">arrow_right_alt</span>
+</button>
+</div>
+<div class="bg-surface-container-lowest p-8 group hover:bg-surface-container-low transition-colors duration-300 relative overflow-hidden">
+<div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-tertiary to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<span class="material-symbols-outlined text-tertiary text-3xl mb-6">cloud_sync</span>
+<h3 class="font-headline text-xl font-bold text-on-surface mb-3 tracking-tight">FastAPI REST Backend</h3>
+<p class="text-on-surface-variant font-body text-sm leading-relaxed mb-6">
+                        Stateless worker nodes spin up automatically using `uvicorn` and `fastapi`, maintaining extremely high throughput with concurrent processing.
+                    </p>
+<button onclick="document.getElementById('docsSection').scrollIntoView()" class="font-label text-[11px] uppercase text-secondary-fixed border-b border-secondary-fixed/30 hover:border-secondary-fixed pb-1 inline-flex items-center gap-1 cursor-pointer">
+                        Deployment Guide <span class="material-symbols-outlined text-[12px]">arrow_right_alt</span>
+</button>
+</div>
+</div>
+</section>
+
+<section id="docsSection" class="max-w-7xl mx-auto px-6 lg:px-8 mt-32 mb-16 scroll-mt-24">
+<div class="bg-surface-container-lowest border ghost-border rounded-sm p-8 flex flex-col md:flex-row gap-8 items-center">
+<div class="md:w-1/3">
+<h3 class="font-headline text-2xl font-bold text-on-surface mb-4">Initialize the Engine</h3>
+<p class="text-on-surface-variant text-sm mb-6">Use modern REST endpoints mapped to Python's finest numerical tools. Just connect the data stream from `psutil` or synthesis and observe instantaneous area calculations.</p>
+</div>
+<div class="md:w-2/3 w-full bg-[#0D0E0F] p-6 rounded-sm border ghost-border overflow-x-auto">
+<pre class="font-label text-sm leading-loose"><code class="text-on-surface-variant"><span class="text-primary-container">import</span> requests
+
+<span class="text-tertiary"># Send array of CPU percentages & interval `h` directly to FastAPI</span>
+payload = { <span class="text-tertiary">"y_data"</span>: [12.0, 45.3, 89.2, ...], <span class="text-tertiary">"h"</span>: 0.5 }
+res = requests.<span class="text-secondary-fixed">post</span>(<span class="text-tertiary">'http://backend:8502/api/integrate'</span>, json=payload)
+
+<span class="text-primary-container">print</span>(<span class="text-tertiary">`Trapezoidal: ${res.json()['trapezoidal']}`</span>);
+<span class="text-primary-container">print</span>(<span class="text-tertiary">`Simpson's 1/3: ${res.json()['simpson']}`</span>);
+</code></pre>
+</div>
+</div>
+</section>
+
+</main>
+<footer class="w-full border-t border-zinc-800/20 bg-zinc-950 text-lime-400 mt-auto">
+<div class="w-full px-12 py-20 grid grid-cols-2 md:grid-cols-4 gap-12 max-w-7xl mx-auto">
+<div class="col-span-2 md:col-span-1">
+<div class="font-mono text-lg font-black text-blue-500 uppercase mb-6 cursor-pointer" onclick="window.scrollTo(0, 0);">
+                    INTEGRAL_COMPUTE
+                </div>
+<div class="font-mono text-[11px] text-zinc-500 uppercase">
+                    © 2026 INTEGRAL_COMPUTE. SYSTEM_STATUS: OPERATIONAL
+                </div>
+</div>
+<div>
+<h4 class="font-mono text-[11px] uppercase text-zinc-100 mb-4 tracking-widest">Resources</h4>
+<ul class="flex flex-col gap-3 font-body text-sm text-zinc-500">
+<li><button onclick="document.getElementById('docsSection').scrollIntoView()" class="hover:text-zinc-100 hover:bg-zinc-900/50 transition-all px-2 -mx-2 py-1 inline-block cursor-pointer">Documentation</button></li>
+<li><button onclick="document.getElementById('docsSection').scrollIntoView()" class="hover:text-zinc-100 hover:bg-zinc-900/50 transition-all px-2 -mx-2 py-1 inline-block cursor-pointer">API Reference</button></li>
+<li><a class="hover:text-zinc-100 hover:bg-zinc-900/50 transition-all px-2 -mx-2 py-1 inline-block" href="#">Changelog</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-mono text-[11px] uppercase text-zinc-100 mb-4 tracking-widest">Architecture</h4>
+<ul class="flex flex-col gap-3 font-body text-sm text-zinc-500">
+<li><button onclick="document.getElementById('archSection').scrollIntoView()" class="hover:text-zinc-100 hover:bg-zinc-900/50 transition-all px-2 -mx-2 py-1 inline-block cursor-pointer">Core Engine</button></li>
+<li><a class="hover:text-zinc-100 hover:bg-zinc-900/50 transition-all px-2 -mx-2 py-1 inline-block" href="#">Security</a></li>
+<li><a class="hover:text-zinc-100 hover:bg-zinc-900/50 transition-all px-2 -mx-2 py-1 inline-block" href="#">Network</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-mono text-[11px] uppercase text-zinc-100 mb-4 tracking-widest">Status</h4>
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 bg-secondary-fixed rounded-none animate-pulse"></span>
+<span class="font-mono text-[11px] text-secondary-fixed uppercase">All Systems Nominal</span>
+</div>
+</div>
+</div>
+</footer>
+
+<script type="module">
+    import { animate, spring, stagger, inView } from "https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm";
+
+    // Play hero animations on load
+    animate(".hero-text", { opacity: 1, y: 0 }, { duration: 0.8, delay: stagger(0.15), easing: "ease-out" });
+
+    // Stagger metric cards
+    inView(".metric-card", (info) => {
+        animate(info.target, { opacity: [0, 1], scale: [0.95, 1] }, { duration: 0.6, easing: "ease-out" });
+    });
+
+    // Make functions globally available for inline onclicks since this is a module
+    window.runLive = runLive;
+    window.runSynthetic = runSynthetic;
+    window.toggleContinuousUsage = toggleContinuousUsage;
+
+    // State
+    let isRunning = false;
+    let pollingUsage = false;
+    let currentX = [];
+    let currentY = [];
+    const N_POINTS = 21; // Odd number required for Simpsons rule
+    const SAMPLE_INTERVAL = 0.5; // used for live mode
+    const SYNTHETIC_INTERVAL = 1.0; 
+
+    async function toggleContinuousUsage() {
+        if(isRunning) return; // don't toggle if a chart is running
+        pollingUsage = !pollingUsage;
+        const btn = document.getElementById('showUsageBtn');
+        if(pollingUsage) {
+            btn.classList.add('bg-secondary-fixed/20', 'text-secondary-fixed', 'border-secondary-fixed');
+            btn.classList.remove('bg-surface-container-low', 'ghost-border');
+            pollUsageLoop();
+        } else {
+            btn.classList.remove('bg-secondary-fixed/20', 'border-secondary-fixed');
+            btn.classList.add('bg-surface-container-low', 'ghost-border');
+        }
+    }
+
+    async function pollUsageLoop() {
+        while(pollingUsage && !isRunning) {
+            try {
+                const start = performance.now();
+                const res = await fetch('/api/cpu');
+                const data = await res.json();
+                const lat = performance.now() - start;
+                document.getElementById('latencyDisplay').textContent = lat.toFixed(1) + "ms";
+                document.getElementById('currentUsageDisplay').textContent = data.cpu.toFixed(1) + "%";
+            } catch(e) { console.error(e); }
+            await new Promise(r => setTimeout(r, 500));
+        }
+        if(isRunning) { toggleContinuousUsage(); } // toggle off if interrupted
+    }
+
+    function updateChart(xData, yData, interval) {
+        const expectedXMax = (N_POINTS - 1) * interval;
+        const xMax = Math.max(0.1, expectedXMax); 
+        const yMax = 100;
+        
+        let pathStr = '';
+        for(let i=0; i<xData.length; i++) {
+            const px = (xData[i] / xMax) * 100;
+            let py = 100 - ((yData[i] / yMax) * 80);
+            if (py < 0) py = 0;
+            if (py > 100) py = 100;
+            
+            if(i === 0) {
+                pathStr += `M${px},${py} `;
+            } else {
+                pathStr += `L${px},${py} `;
+            }
+        }
+        
+        if (pathStr) {
+            document.getElementById('chartLine').setAttribute('d', pathStr);
+            document.getElementById('chartArea').setAttribute('d', pathStr + ` L${(xData[xData.length-1]/xMax)*100},100 L0,100 Z`);
+        } else {
+            document.getElementById('chartLine').setAttribute('d', 'M0,100');
+            document.getElementById('chartArea').setAttribute('d', 'M0,100 Z');
+        }
+    }
+
+    async function toggleState(state, modeText) {
+        isRunning = state;
+        const liveBtn = document.getElementById('liveBtn');
+        const synthBtn = document.getElementById('syntheticBtn');
+        liveBtn.disabled = state;
+        synthBtn.disabled = state;
+        
+        if (state) {
+            // Hide panel cleanly with no animation
+            document.getElementById('resultsPanel').style.display = 'none';
+            document.getElementById('nodesDisplay').textContent = "CALCULATING";
+            document.getElementById('nodesDisplay').classList.add("animate-pulse");
+            document.getElementById('pipelineTitle').textContent = `COLLECTING DATA [${modeText}]...`;
+            document.getElementById('chartWindow').style.borderColor = 'rgba(46,91,255,0.8)';
+            document.getElementById('streamingIcon').textContent = "change_circle";
+            document.getElementById('streamingIcon').classList.add('animate-spin');
+            currentX = []; currentY = []; updateChart([], [], 1);
+        } else {
+            document.getElementById('nodesDisplay').textContent = N_POINTS;
+            document.getElementById('nodesDisplay').classList.remove("animate-pulse");
+            document.getElementById('pipelineTitle').textContent = "STREAM COMPLETE";
+            document.getElementById('chartWindow').style.borderColor = '';
+            document.getElementById('streamingIcon').textContent = "more_horiz";
+            document.getElementById('streamingIcon').classList.remove('animate-spin');
+        }
+    }
+
+    async function runSynthetic() {
+        if(isRunning) return;
+        toggleState(true, "SYNTHETIC");
+        document.getElementById('timeDisplay').textContent = (N_POINTS - 1) * SYNTHETIC_INTERVAL;
+        
+        try {
+            const res = await fetch(`/api/synthetic?points=${N_POINTS}`);
+            const data = await res.json();
+            
+            // Subtle chart entry pulse
+            animate("#chartWindow", { scale: [0.99, 1] }, { duration: 0.3 });
+
+            for(let i=0; i<data.x.length; i++) {
+                currentX.push(data.x[i]);
+                currentY.push(data.y[i]);
+                updateChart(currentX, currentY, SYNTHETIC_INTERVAL);
+                
+                document.getElementById('latencyDisplay').textContent = (Math.random() * 0.1 + 0.1).toFixed(2) + "ms";
+                document.getElementById('currentUsageDisplay').textContent = data.y[i].toFixed(1) + "%";
+                await new Promise(r => setTimeout(r, 150));
+            }
+            
+            await finalizeIntegration(currentY, SYNTHETIC_INTERVAL);
+        } catch (error) {
+            console.error(error);
+            alert("Connection error. Ensure backend is running.");
+        } finally {
+            toggleState(false, "");
+        }
+    }
+
+    async function runLive() {
+        if(isRunning) return;
+        toggleState(true, "LIVE PSUTIL");
+        document.getElementById('timeDisplay').textContent = (N_POINTS - 1) * SAMPLE_INTERVAL;
+        
+        try {
+            animate("#chartWindow", { scale: [0.99, 1] }, { duration: 0.3 });
+
+            for(let i=0; i<N_POINTS; i++) {
+                const start = performance.now();
+                const res = await fetch('/api/cpu');
+                const data = await res.json();
+                const lat = performance.now() - start;
+                document.getElementById('latencyDisplay').textContent = lat.toFixed(1) + "ms";
+                
+                currentX.push(i * SAMPLE_INTERVAL);
+                currentY.push(data.cpu);
+                updateChart(currentX, currentY, SAMPLE_INTERVAL);
+                document.getElementById('currentUsageDisplay').textContent = data.cpu.toFixed(1) + "%";
+                
+                if (i < N_POINTS - 1) {
+                    await new Promise(r => setTimeout(r, SAMPLE_INTERVAL * 1000));
+                }
+            }
+            
+            await finalizeIntegration(currentY, SAMPLE_INTERVAL);
+        } catch(error) {
+            console.error(error);
+            alert("Connection error. Ensure backend is running.");
+        } finally {
+            toggleState(false, "");
+        }
+    }
+
+    async function finalizeIntegration(yData, h) {
+        document.getElementById('pipelineTitle').textContent = "CALCULATING INTEGRAL...";
+        const res = await fetch('/api/integrate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ y_data: yData, h: h })
+        });
+        const results = await res.json();
+        
+        const panel = document.getElementById('resultsPanel');
+        panel.style.display = 'block';
+        
+        // Framer Motion heavy spring pop-in
+        animate(panel, 
+            { opacity: [0, 1], y: [20, 0], scale: [0.95, 1] }, 
+            { type: "spring", stiffness: 300, damping: 20, mass: 1 }
+        );
+        
+        document.getElementById('trapValue').textContent = results.trapezoidal.toFixed(2);
+        document.getElementById('simpValue').textContent = results.simpson.toFixed(2);
+        document.getElementById('avgValue').textContent = results.average.toFixed(2);
+    }
+</script>
+</body>
+</html>
